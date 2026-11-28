@@ -15,6 +15,17 @@ One code base (`www/`) ships three ways:
 Data is stored only on the client's own phone (Capacitor Preferences in the apps,
 browser storage on the web). Clients can save or share a backup file from Settings.
 
+## Links for clients
+
+- Web app: https://arshadansari-glitch.github.io/servicepro-hisab/
+  (Android: open in Chrome and tap **Install app**. iPhone: open in Safari, tap **Share**, then **Add to Home Screen**.)
+- Android file: https://github.com/arshadansari-glitch/servicepro-hisab/releases/latest/download/servicepro-hisab.apk
+  (open it on the phone and allow installing from this source)
+
+Every push to `main` rebuilds both. The APK is signed with the ServicePro key kept in the
+repository secrets `HISAB_KEYSTORE` and `HISAB_KEYSTORE_PASSWORD`, so new versions install
+over old ones without losing anyone's records. Never lose or change that key.
+
 ## Project layout
 
 - `www/` the app itself (plain HTML, CSS and JavaScript, fonts bundled so it works offline)

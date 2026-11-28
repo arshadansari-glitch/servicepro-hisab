@@ -3,9 +3,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.HISAB_KEYSTORE != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,10 +18,37 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: npx cap sync android
-      - name: Build test APK
+      - name: Build test APK (no signing key yet)
+        if: env.HAS_KEY != 'true'
         working-directory: android
         run: ./gradlew assembleDebug
       - uses: actions/upload-artifact@v4
+        if: env.HAS_KEY != 'true'
         with:
           name: servicepro-hisab-test-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Build signed APK
+        if: env.HAS_KEY == 'true'
+        working-directory: android
+        env:
+          KS_B64: ${{ secrets.HISAB_KEYSTORE }}
+          KS_PW: ${{ secrets.HISAB_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/hisab.jks"
+          ./gradlew assembleRelease \
+            -PversionCode=${{ github.run_number }} \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/hisab.jks" \
+            -Pandroid.injected.signing.store.password="$KS_PW" \
+            -Pandroid.injected.signing.key.alias=hisab \
+            -Pandroid.injected.signing.key.password="$KS_PW"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/servicepro-hisab.apk"
+          rm "$RUNNER_TEMP/hisab.jks"
+      - name: Publish download link
+        if: env.HAS_KEY == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view android --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create android --repo "$GITHUB_REPOSITORY" --title "ServicePro Hisab for Android" \
+              --notes "Download servicepro-hisab.apk and open it on your Android phone to install."
+          gh release upload android "$RUNNER_TEMP/servicepro-hisab.apk" --clobber --repo "$GITHUB_REPOSITORY"
