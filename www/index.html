@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ServicePro Hisab</title>
+<meta name="theme-color" content="#1d2f6f">
+<meta name="description" content="Track money you lend and borrow with friends and relatives.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hisab">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(fonts/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/plus-jakarta-sans-latin-800-normal.woff2) format("woff2")}
+/* Layout: one phone-width column; sticky app bar, summary slab, list, floating add buttons, bottom sheets for forms. */
+:root{
+  --bg:#eef1f6; --surface:#ffffff; --surface-2:#f5f7fb; --line:#dde2ec;
+  --ink:#131a2e; --muted:#5d6679; --brand:#1d2f6f; --brand-ink:#ffffff; --brand-soft:#e3e8f7;
+  --out:#b3261e; --out-soft:#fbe9e7; --in:#18794e; --in-soft:#e3f4ea;
+  --f-display:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1120; --surface:#161c30; --surface-2:#1c2339; --line:#2a3350;
+  --ink:#e9ecf5; --muted:#9aa3ba; --brand:#8fa6ff; --brand-ink:#0d1120; --brand-soft:#232d52;
+  --out:#ff8a80; --out-soft:#3a1f22; --in:#5fd39a; --in-soft:#15332a; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0d1120; --surface:#161c30; --surface-2:#1c2339; --line:#2a3350;
+  --ink:#e9ecf5; --muted:#9aa3ba; --brand:#8fa6ff; --brand-ink:#0d1120; --brand-soft:#232d52;
+  --out:#ff8a80; --out-soft:#3a1f22; --in:#5fd39a; --in-soft:#15332a; color-scheme:dark }
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;font-size:14px}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--brand)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:120px}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* App bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--brand);color:var(--brand-ink)}
+.bar .wrap{display:flex;align-items:center;gap:10px;padding-block:12px;min-height:56px}
+.bar h1{font-family:var(--f-display);font-size:19px;font-weight:800;margin:0;letter-spacing:-.01em;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar h1 small{display:block;font-family:var(--f-body);font-weight:500;font-size:11px;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.iconbtn{width:40px;height:40px;border-radius:12px;border:0;background:transparent;color:inherit;display:grid;place-items:center;flex:none}
+.iconbtn:active{background:rgba(255,255,255,.15)}
+.iconbtn svg{width:22px;height:22px}
+
+/* Summary slab */
+.slab{background:var(--brand);color:var(--brand-ink);padding-bottom:22px;border-radius:0 0 22px 22px}
+.net-label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.net{font-family:var(--f-display);font-weight:800;font-size:34px;letter-spacing:-.02em;margin:2px 0 4px}
+.net-cap{font-size:13px;opacity:.85}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.split div{background:rgba(255,255,255,.1);border-radius:12px;padding:10px 12px}
+.split span{display:block;font-size:12px;opacity:.8}
+.split b{font-family:var(--f-display);font-size:17px}
+.sync{display:flex;align-items:center;gap:6px;font-size:12px;opacity:.8;margin-top:12px}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+
+/* Tabs and chips */
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;margin-top:16px}
+.tabs button{border:0;background:transparent;padding:9px;border-radius:9px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--brand-soft);color:var(--ink)}
+.search{display:flex;gap:8px;margin-top:12px}
+.search input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;margin-top:10px;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500;color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--brand);color:var(--ink);background:var(--brand-soft)}
+
+/* Lists */
+.list{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:transparent;width:100%;text-align:left}
+.row:first-child{border-top:0}
+.row:active{background:var(--surface-2)}
+.av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;flex:none;background:var(--brand-soft);color:var(--brand)}
+.av.g-Relative{background:var(--in-soft);color:var(--in)}
+.av.g-Other{background:var(--surface-2);color:var(--muted)}
+.grow{flex:1;min-width:0}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{text-align:right;flex:none}
+.amt b{display:block;font-family:var(--f-display);font-weight:700;font-size:15.5px}
+.amt span{font-size:11.5px;color:var(--muted)}
+.out{color:var(--out)} .in{color:var(--in)} .zero{color:var(--muted)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;vertical-align:1px}
+.pill.out{background:var(--out-soft)} .pill.in{background:var(--in-soft)}
+.pill.sample{background:var(--surface-2);color:var(--muted);border:1px dashed var(--line)}
+.dayhead{display:flex;justify-content:space-between;align-items:baseline;padding:14px 4px 6px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+.dayhead:first-child{padding-top:4px}
+.section-title{font-family:var(--f-display);font-weight:700;font-size:15px;margin:22px 0 0}
+
+/* Empty state */
+.empty{text-align:center;padding:34px 22px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);margin-top:14px;color:var(--muted)}
+.empty h3{font-family:var(--f-display);color:var(--ink);margin:0 0 6px;font-size:17px}
+.empty p{margin:0 0 14px}
+.empty .btns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* Buttons */
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 16px;font-weight:600}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.danger{color:var(--out);border-color:var(--out)}
+.btn.danger.solid{background:var(--out);color:#fff}
+.btn.block{width:100%}
+.btn:disabled{opacity:.5}
+
+/* Floating action pair */
+.fab{position:fixed;left:0;right:0;bottom:0;z-index:15;pointer-events:none;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+.fab .inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.fab button{pointer-events:auto;border:0;border-radius:16px;padding:15px 10px;font-family:var(--f-display);font-weight:800;font-size:16px;color:#fff;box-shadow:0 8px 22px rgba(10,20,50,.25);display:flex;align-items:center;justify-content:center;gap:8px}
+.fab .gave{background:#b3261e} .fab .got{background:#18794e}
+.fab small{display:block;font-family:var(--f-body);font-weight:500;font-size:11px;opacity:.85}
+.fab .sign{font-size:24px;line-height:1}
+
+/* Person view */
+.phead{padding-top:6px}
+.pbal{font-family:var(--f-display);font-weight:800;font-size:32px;letter-spacing:-.02em}
+.pactions{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.pactions .btn{flex:1;min-width:120px;background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:var(--brand-ink);font-size:14px;padding:9px 12px}
+.ledger .row{align-items:flex-start;cursor:pointer}
+.ledger .run{font-size:11.5px;color:var(--muted)}
+.contact{font-size:13px;opacity:.85;user-select:all}
+
+/* Sheet */
+.scrim{position:fixed;inset:0;background:rgba(8,12,28,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--surface);width:100%;max-width:480px;border-radius:22px 22px 0 0;max-height:92vh;overflow-y:auto;padding-top:10px;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px));animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:0 auto 12px}
+.sheet h2{font-family:var(--f-display);font-size:19px;margin:0 0 14px}
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.field label{font-size:12.5px;font-weight:600;color:var(--muted)}
+.field input,.field select,.field textarea{border:1px solid var(--line);background:var(--surface-2);border-radius:12px;padding:12px 13px;width:100%;min-width:0}
+.field textarea{resize:vertical;min-height:64px}
+.amount-in{font-family:var(--f-display);font-size:26px!important;font-weight:800}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg button{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 8px;font-weight:700;font-family:var(--f-display);font-size:15px;color:var(--muted)}
+.seg button small{display:block;font-family:var(--f-body);font-weight:500;font-size:11.5px}
+.seg .s-gave[aria-pressed="true"]{border-color:var(--out);background:var(--out-soft);color:var(--out)}
+.seg .s-got[aria-pressed="true"]{border-color:var(--in);background:var(--in-soft);color:var(--in)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sheet .actions{display:flex;gap:10px;margin-top:6px}
+.sheet .actions .btn{flex:1}
+.confirm{background:var(--out-soft);border-radius:12px;padding:12px;margin-top:12px;font-size:14px}
+.confirm .actions{margin-top:10px}
+.hint{font-size:12.5px;color:var(--muted);margin:4px 0 12px}
+.setgroup{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.setgroup h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;max-width:calc(100% - 32px);text-align:center}
+.notice{margin-top:12px;font-size:12.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+<div class="fab" id="fab"><div class="inner">
+  <button class="gave" id="fab-gave" type="button"><span class="sign">−</span><span>I gave<small>Money out</small></span></button>
+  <button class="got" id="fab-got" type="button"><span class="sign">+</span><span>I got<small>Money in</small></span></button>
+</div></div>
+<div id="sheet-root"></div>
+<input type="file" id="import-file" accept="application/json,.json" hidden>
+
+<script>
+(function(){
+"use strict";
+const LS_KEY = "sp_hisab_v1";
+const GROUPS = ["Friend","Relative","Other"];
+const CURRENCIES = {NPR:"Rs",INR:"₹",USD:"$",AED:"AED",QAR:"QAR",SAR:"SAR",MYR:"RM",KRW:"₩",JPY:"¥",GBP:"£",AUD:"A$"};
+
+let S = {people:{}, entries:{}, settings:{currency:"NPR"}, pending:{}};
+let ui = {view:"home", tab:"people", group:"All", q:"", personId:null};
+let cloud = {state:"local", db:null, base:null, gotDefinitive:false};
+
+/* ---------- storage ---------- */
+function loadLocal(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const d = JSON.parse(raw);
+    S.people = d.people||{}; S.entries = d.entries||{}; S.settings = Object.assign({currency:"NPR"}, d.settings||{}); S.pending = d.pending||{}; } }catch(e){}
+}
+function saveLocal(){ const raw=JSON.stringify(S); try{ localStorage.setItem(LS_KEY, raw); }catch(e){}
+  const P=native("Preferences"); if(P) P.set({key:LS_KEY,value:raw}).catch(()=>{}); }
+// Inside the iOS/Android app, Capacitor plugins keep a durable copy that the OS won't clear.
+function native(name){ const C=window.Capacitor; return C && C.isNativePlatform && C.isNativePlatform() && C.Plugins ? C.Plugins[name] : null; }
+async function loadNative(){ const P=native("Preferences"); if(!P) return false;
+  try{ const r=await P.get({key:LS_KEY}); if(r && r.value){ const d=JSON.parse(r.value);
+      S.people=d.people||{}; S.entries=d.entries||{}; S.settings=Object.assign({currency:"NPR"},d.settings||{}); S.pending=d.pending||{}; return true; }
+    else if(Object.keys(S.people).length) saveLocal();
+  }catch(e){} return false; }
+function uid(){ try{ return crypto.randomUUID().replace(/-/g,"").slice(0,16); }catch(e){ return Date.now().toString(36)+Math.random().toString(36).slice(2,10); } }
+
+// Doc ids: p_<id>, e_<id>, settings
+function docId(kind,id){ return kind==="settings" ? "settings" : (kind==="person"?"p_":"e_")+id; }
+
+function putPerson(p){ p.updatedAt=Date.now(); S.people[p.id]=p; queue("person",p.id,"put"); }
+function putEntry(e){ e.updatedAt=Date.now(); S.entries[e.id]=e; queue("entry",e.id,"put"); }
+function delPerson(id){ delete S.people[id]; queue("person",id,"del"); }
+function delEntry(id){ delete S.entries[id]; queue("entry",id,"del"); }
+function putSettings(){ S.settings.updatedAt=Date.now(); queue("settings","settings","put"); }
+
+function queue(kind,id,op){ S.pending[docId(kind,id)] = {kind,id,op}; saveLocal(); flush(); }
+
+let flushing=false;
+async function flush(){
+  if(flushing || !cloud.db || !cloud.base) return;
+  flushing=true;
+  try{
+    const col = cloud.db.collection(cloud.base);
+    let keys;
+    while((keys = Object.keys(S.pending)).length){
+      const k = keys[0]; const job = S.pending[k];
+      try{
+        if(job.op==="del"){ await col.doc(k).delete(); }
+        else{
+          let body = job.kind==="person"?S.people[job.id]:job.kind==="entry"?S.entries[job.id]:S.settings;
+          if(!body){ delete S.pending[k]; continue; }
+          await col.doc(k).set(Object.assign({kind:job.kind}, JSON.parse(JSON.stringify(body))));
+        }
+        if(S.pending[k]===job) delete S.pending[k];
+        saveLocal();
+      }catch(err){ setCloud("error"); break; }
+    }
+  } finally { flushing=false; }
+}
+
+function applySnapshot(snap){
+  const people={}, entries={}; let settings=null;
+  snap.docs.forEach(d=>{ const v=d.data(); if(!v) return;
+    if(v.kind==="person" && v.id) people[v.id]=Object.assign({},v);
+    else if(v.kind==="entry" && v.id) entries[v.id]=Object.assign({},v);
+    else if(v.kind==="settings") settings=Object.assign({},v);
+  });
+  // keep this phone's unsaved changes on top
+  Object.values(S.pending).forEach(j=>{
+    if(j.kind==="person"){ if(j.op==="del") delete people[j.id]; else if(S.people[j.id]) people[j.id]=S.people[j.id]; }
+    if(j.kind==="entry"){ if(j.op==="del") delete entries[j.id]; else if(S.entries[j.id]) entries[j.id]=S.entries[j.id]; }
+    if(j.kind==="settings") settings=S.settings;
+  });
+  S.people=people; S.entries=entries;
+  if(settings){ delete settings.kind; S.settings=Object.assign({currency:"NPR"},settings); }
+  saveLocal();
+}
+
+function setCloud(state){ cloud.state=state; const el=document.getElementById("sync-line"); if(el) el.textContent=syncText(); }
+function syncText(){
+  return {
+    local:"Saved on this phone only",
+    connecting:"Connecting to your account…",
+    synced:"Saved to your Claude account",
+    offline:"Offline. Changes are kept on this phone and will save when you reconnect.",
+    error:"Couldn't save to your account just now. Changes are kept on this phone."
+  }[cloud.state];
+}
+
+async function connect(){
+  if(!window.claude || !window.claude.use) return;
+  setCloud("connecting");
+  try{
+    const [db,user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if(!db || !user){ setCloud("local"); return; }
+    const id = await user.id();
+    if(!id){ setCloud("local"); return; }
+    cloud.db=db; cloud.base="data/users/"+id;
+    const timer=setTimeout(()=>{ if(!cloud.gotDefinitive) setCloud("offline"); },10000);
+    db.collection(cloud.base).onSnapshot(snap=>{
+      if(!snap.metadata.fromCache){ cloud.gotDefinitive=true; clearTimeout(timer); if(cloud.state!=="error") setCloud("synced"); }
+      applySnapshot(snap); render(); flush();
+    }, err=>{ clearTimeout(timer); setCloud("error"); });
+    flush();
+  }catch(e){ setCloud("local"); }
+}
+
+/* ---------- helpers ---------- */
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function sym(){ return CURRENCIES[S.settings.currency]||S.settings.currency||"Rs"; }
+const nf = new Intl.NumberFormat("en-IN",{maximumFractionDigits:2});
+function money(n){ return sym()+" "+nf.format(Math.abs(n)); }
+function signed(n){ if(Math.abs(n)<0.005) return money(0); return (n<0?"− ":"+ ")+money(n); }
+function cls(n){ return Math.abs(n)<0.005?"zero":(n<0?"out":"in"); }
+function today(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function fmtDate(s,withDay){ const d=new Date(s+"T00:00:00"); if(isNaN(d)) return s;
+  const o={day:"numeric",month:"short",year:"numeric"}; if(withDay) o.weekday="short"; return d.toLocaleDateString("en-GB",o); }
+function val(e){ return e.type==="got" ? +e.amount : -e.amount; }
+function entriesOf(pid){ return Object.values(S.entries).filter(e=>e.personId===pid).sort(byDate); }
+function byDate(a,b){ return a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0); }
+function balance(pid){ return entriesOf(pid).reduce((s,e)=>s+val(e),0); }
+function balCaption(n){ return Math.abs(n)<0.005?"Settled":(n<0?"You'll get back":"You'll pay back"); }
+function initial(n){ return esc((n||"?").trim().charAt(0).toUpperCase()); }
+function toast(msg){ const t=document.createElement("div"); t.className="toast"; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>t.remove(),2200); }
+
+const ICON = {
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  userplus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>'
+};
+
+/* ---------- render ---------- */
+function render(){
+  const app=document.getElementById("app");
+  if(ui.view==="person" && S.people[ui.personId]) app.innerHTML=renderPerson(ui.personId);
+  else { ui.view="home"; app.innerHTML=renderHome(); }
+  bindView();
+}
+
+function totals(){
+  let rec=0, pay=0;
+  Object.keys(S.people).forEach(id=>{ const b=balance(id); if(b<0) rec+=-b; else pay+=b; });
+  return {rec,pay,net:pay-rec};
+}
+
+function renderHome(){
+  const t=totals(); const people=Object.values(S.people);
+  const netCap = Math.abs(t.net)<0.005 ? "All square" : (t.net<0 ? "Overall, others owe you" : "Overall, you owe others");
+  let h = `<header class="bar"><div class="wrap">
+      <h1><small>ServicePro</small>Hisab</h1>
+      <button class="iconbtn" data-act="new-person" aria-label="Add person">${ICON.userplus}</button>
+      <button class="iconbtn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
+    </div></header>
+    <section class="slab"><div class="wrap">
+      <div class="net-label">Net balance</div>
+      <div class="net num">${signed(t.net)}</div>
+      <div class="net-cap">${netCap}</div>
+      <div class="split">
+        <div><span>You'll get back</span><b class="num">${money(t.rec)}</b></div>
+        <div><span>You'll pay back</span><b class="num">${money(t.pay)}</b></div>
+      </div>
+      <div class="sync"><span class="dot"></span><span id="sync-line">${esc(syncText())}</span></div>
+    </div></section>
+    <main class="wrap">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="people" aria-selected="${ui.tab==="people"}">People</button>
+        <button role="tab" data-tab="day" aria-selected="${ui.tab==="day"}">Day book</button>
+      </div>`;
+  if(!people.length){
+    h += `<div class="empty"><h3>Start your hisab</h3>
+      <p>Add a friend or relative, then tap <b>I gave</b> when money goes out or <b>I got</b> when it comes in. Balances add up by themselves.</p>
+      <div class="btns"><button class="btn primary" data-act="new-person">Add a person</button>
+      <button class="btn" data-act="sample">Try with sample data</button></div></div>`;
+    return h+"</main>";
+  }
+  if(ui.tab==="people") h += renderPeopleList(people); else h += renderDayBook();
+  if(people.some(p=>p.sample)) h += `<div class="notice">You're looking at sample data. <button class="btn" style="padding:4px 10px;margin-left:4px" data-act="clear-sample">Remove samples</button></div>`;
+  return h+"</main>";
+}
+
+function renderPeopleList(people){
+  const counts={All:people.length}; GROUPS.forEach(g=>counts[g]=people.filter(p=>p.group===g).length);
+  let h=`<div class="search"><input id="q" type="search" placeholder="Search name or phone" value="${esc(ui.q)}" autocomplete="off"></div>
+    <div class="chips">${["All"].concat(GROUPS).map(g=>`<button class="chip" data-group="${g}" aria-pressed="${ui.group===g}">${g==="All"?"All":g+"s"} · ${counts[g]}</button>`).join("")}</div>`;
+  const q=ui.q.trim().toLowerCase();
+  let list=people.filter(p=>(ui.group==="All"||p.group===ui.group) && (!q || (p.name||"").toLowerCase().includes(q) || (p.phone||"").includes(q)));
+  const info=list.map(p=>{ const es=entriesOf(p.id); return {p, bal:es.reduce((s,e)=>s+val(e),0), last:es.length?es[es.length-1].date:null, n:es.length}; });
+  info.sort((a,b)=> (Math.abs(b.bal)>0.005)-(Math.abs(a.bal)>0.005) || (b.last||"").localeCompare(a.last||"") || a.p.name.localeCompare(b.p.name));
+  if(!info.length) return h+`<div class="empty"><p>No one matches.</p></div>`;
+  h+=`<div class="list">`+info.map(({p,bal,last,n})=>`
+    <button class="row" data-person="${esc(p.id)}">
+      <div class="av g-${esc(p.group)}">${initial(p.name)}</div>
+      <div class="grow"><div class="name">${esc(p.name)} ${p.sample?'<span class="pill sample">sample</span>':""}</div>
+        <div class="meta">${esc(p.group)} · ${n? n+" entr"+(n===1?"y":"ies")+" · last "+fmtDate(last) : "No entries yet"}</div></div>
+      <div class="amt"><b class="num ${cls(bal)}">${signed(bal)}</b><span>${balCaption(bal)}</span></div>
+    </button>`).join("")+`</div>`;
+  return h;
+}
+
+function renderDayBook(){
+  const es=Object.values(S.entries).filter(e=>S.people[e.personId]).sort(byDate).reverse();
+  if(!es.length) return `<div class="empty"><h3>No entries yet</h3><p>Every amount you add shows here, date by date.</p></div>`;
+  const days={}; es.forEach(e=>{ (days[e.date]=days[e.date]||[]).push(e); });
+  return Object.keys(days).map(d=>{ const list=days[d]; const tot=list.reduce((s,e)=>s+val(e),0);
+    return `<div class="dayhead"><span>${fmtDate(d,true)}</span><span class="num ${cls(tot)}">Day ${signed(tot)}</span></div>
+      <div class="list" style="margin-top:0">`+list.map(e=>{ const p=S.people[e.personId];
+        return `<button class="row" data-entry="${esc(e.id)}">
+          <div class="av g-${esc(p.group)}">${initial(p.name)}</div>
+          <div class="grow"><div class="name">${esc(p.name)}</div><div class="meta">${e.note?esc(e.note):(e.type==="gave"?"Gave":"Got")}</div></div>
+          <div class="amt"><b class="num ${e.type==="gave"?"out":"in"}">${signed(val(e))}</b><span>${e.type==="gave"?"Gave":"Got"}</span></div>
+        </button>`; }).join("")+`</div>`;
+  }).join("");
+}
+
+function renderPerson(pid){
+  const p=S.people[pid]; const es=entriesOf(pid); let run=0;
+  const rows=es.map(e=>{ run+=val(e); return {e,run}; }).reverse();
+  const bal=run;
+  let h=`<header class="bar"><div class="wrap">
+      <button class="iconbtn" data-act="home" aria-label="Back">${ICON.back}</button>
+      <h1><small>${esc(p.group)}</small>${esc(p.name)}</h1>
+      <button class="iconbtn" data-act="edit-person" aria-label="Edit person">${ICON.edit}</button>
+    </div></header>
+    <section class="slab"><div class="wrap phead">
+      <div class="net-label">${balCaption(bal)}</div>
+      <div class="pbal num">${signed(bal)}</div>
+      ${p.phone?`<div class="contact num">${esc(p.phone)}</div>`:""}
+      ${p.note?`<div class="net-cap">${esc(p.note)}</div>`:""}
+      <div class="pactions">
+        ${Math.abs(bal)>0.005?`<button class="btn" data-act="settle">Mark settled</button>`:""}
+        <button class="btn" data-act="copy-statement">Copy statement</button>
+      </div>
+    </div></section>
+    <main class="wrap">`;
+  if(!rows.length){
+    h+=`<div class="empty"><h3>No entries with ${esc(p.name)} yet</h3><p>Use the buttons below to add the first amount.</p></div>`;
+  } else {
+    const gave=es.filter(e=>e.type==="gave").reduce((s,e)=>s+(+e.amount),0), got=es.filter(e=>e.type==="got").reduce((s,e)=>s+(+e.amount),0);
+    h+=`<div class="split" style="margin-top:16px">
+        <div style="background:var(--out-soft)"><span class="zero">Total given</span><b class="num out">${money(gave)}</b></div>
+        <div style="background:var(--in-soft)"><span class="zero">Total received</span><b class="num in">${money(got)}</b></div></div>
+      <h2 class="section-title">Entries, newest first</h2>
+      <div class="list ledger">`+rows.map(({e,run})=>`
+      <button class="row" data-entry="${esc(e.id)}">
+        <div class="grow"><div class="name">${fmtDate(e.date)} <span class="pill ${e.type==="gave"?"out":"in"}">${e.type==="gave"?"Gave":"Got"}</span></div>
+          <div class="meta">${e.note?esc(e.note):"No note"}</div></div>
+        <div class="amt"><b class="num ${e.type==="gave"?"out":"in"}">${signed(val(e))}</b><span class="run num">Bal ${signed(run)}</span></div>
+      </button>`).join("")+`</div>`;
+  }
+  return h+"</main>";
+}
+
+/* ---------- events ---------- */
+function bindView(){
+  const app=document.getElementById("app");
+  app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{ ui.tab=b.dataset.tab; render(); });
+  app.querySelectorAll("[data-group]").forEach(b=>b.onclick=()=>{ ui.group=b.dataset.group; render(); });
+  app.querySelectorAll("[data-person]").forEach(b=>b.onclick=()=>{ ui.view="person"; ui.personId=b.dataset.person; render(); window.scrollTo(0,0); });
+  app.querySelectorAll("[data-entry]").forEach(b=>b.onclick=()=>openEntry(null,b.dataset.entry));
+  const q=document.getElementById("q");
+  if(q) q.oninput=()=>{ ui.q=q.value; const pos=q.selectionStart; render(); const n=document.getElementById("q"); n.focus(); try{n.setSelectionRange(pos,pos);}catch(e){} };
+  app.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>act(b.dataset.act));
+}
+function act(a){
+  if(a==="home"){ ui.view="home"; render(); window.scrollTo(0,0); }
+  else if(a==="new-person") openPerson(null);
+  else if(a==="edit-person") openPerson(ui.personId);
+  else if(a==="settings") openSettings();
+  else if(a==="sample") loadSample();
+  else if(a==="clear-sample") clearSample();
+  else if(a==="settle"){ const b=balance(ui.personId); putEntry({id:uid(),personId:ui.personId,type:b<0?"got":"gave",amount:Math.round(Math.abs(b)*100)/100,date:today(),note:"Settled in full",createdAt:Date.now()}); render(); toast("Marked settled"); }
+  else if(a==="copy-statement") copyStatement(ui.personId);
+}
+document.getElementById("fab-gave").onclick=()=>openEntry("gave");
+document.getElementById("fab-got").onclick=()=>openEntry("got");
+
+/* ---------- sheets ---------- */
+function openSheet(html, onBind){
+  const root=document.getElementById("sheet-root");
+  root.innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  document.getElementById("scrim").addEventListener("click",ev=>{ if(ev.target.id==="scrim") closeSheet(); });
+  onBind(root.querySelector(".sheet"));
+}
+function closeSheet(){ document.getElementById("sheet-root").innerHTML=""; }
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") closeSheet(); });
+
+function openEntry(type, entryId){
+  const e = entryId ? S.entries[entryId] : null;
+  let t = e ? e.type : (type||"gave");
+  const people=Object.values(S.people).sort((a,b)=>a.name.localeCompare(b.name));
+  const pre = e ? e.personId : (ui.view==="person"?ui.personId:"");
+  const opts = `<option value="">Choose a person…</option>`+people.map(p=>`<option value="${esc(p.id)}" ${p.id===pre?"selected":""}>${esc(p.name)}</option>`).join("")+`<option value="__new">+ New person</option>`;
+  openSheet(`<h2>${e?"Edit entry":"New entry"}</h2>
+    <form id="ef" novalidate>
+      <div class="seg">
+        <button type="button" class="s-gave" data-t="gave" aria-pressed="${t==="gave"}">− I gave<small>Lent or paid out</small></button>
+        <button type="button" class="s-got" data-t="got" aria-pressed="${t==="got"}">+ I got<small>Borrowed or got back</small></button>
+      </div>
+      <div class="field"><label for="ef-person">Person</label><select id="ef-person">${opts}</select></div>
+      <div id="ef-newwrap" hidden>
+        <div class="two"><div class="field"><label for="ef-newname">Name</label><input id="ef-newname" autocomplete="off"></div>
+        <div class="field"><label for="ef-newgroup">Group</label><select id="ef-newgroup">${GROUPS.map(g=>`<option>${g}</option>`).join("")}</select></div></div>
+      </div>
+      <div class="field"><label for="ef-amount">Amount (${esc(S.settings.currency)})</label><input id="ef-amount" class="amount-in num" inputmode="decimal" placeholder="0" value="${e?esc(e.amount):""}" autocomplete="off"></div>
+      <div class="field"><label for="ef-date">Date</label><input id="ef-date" type="date" value="${e?esc(e.date):today()}"></div>
+      <div class="field"><label for="ef-note">Note</label><input id="ef-note" placeholder="e.g. for bike repair, cash, eSewa" value="${e?esc(e.note||""):""}" autocomplete="off"></div>
+      <div class="hint" id="ef-err" role="alert"></div>
+      <div class="actions"><button type="button" class="btn" id="ef-cancel">Cancel</button><button type="submit" class="btn primary" id="ef-save">Save</button></div>
+      ${e?`<div style="margin-top:12px"><button type="button" class="btn danger block" id="ef-del">Delete entry</button><div id="ef-confirm"></div></div>`:""}
+    </form>`, sh=>{
+    const sel=sh.querySelector("#ef-person"), nw=sh.querySelector("#ef-newwrap");
+    const syncNew=()=>{ nw.hidden = sel.value!=="__new"; if(!nw.hidden) sh.querySelector("#ef-newname").focus(); };
+    sel.onchange=syncNew;
+    if(!people.length){ sel.value="__new"; syncNew(); }
+    sh.querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{ t=b.dataset.t; sh.querySelectorAll("[data-t]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.t===t)); });
+    sh.querySelector("#ef-cancel").onclick=closeSheet;
+    if(!e && (pre || !people.length)) setTimeout(()=>{ (pre?sh.querySelector("#ef-amount"):sh.querySelector("#ef-newname")).focus(); },50);
+    sh.querySelector("#ef").onsubmit=ev=>{ ev.preventDefault();
+      const err=sh.querySelector("#ef-err");
+      let pid=sel.value;
+      const amt=parseFloat(String(sh.querySelector("#ef-amount").value).replace(/[, ]/g,""));
+      if(!pid){ err.textContent="Choose who this entry is with."; return; }
+      if(pid==="__new" && !sh.querySelector("#ef-newname").value.trim()){ err.textContent="Type the new person's name."; return; }
+      if(!(amt>0)){ err.textContent="Enter an amount greater than zero."; return; }
+      const date=sh.querySelector("#ef-date").value||today();
+      if(pid==="__new"){ const p={id:uid(),name:sh.querySelector("#ef-newname").value.trim(),group:sh.querySelector("#ef-newgroup").value,phone:"",note:"",createdAt:Date.now()}; putPerson(p); pid=p.id; }
+      const rec = e ? Object.assign({},e) : {id:uid(),createdAt:Date.now()};
+      Object.assign(rec,{personId:pid,type:t,amount:Math.round(amt*100)/100,date,note:sh.querySelector("#ef-note").value.trim()});
+      putEntry(rec); closeSheet(); render(); toast(e?"Entry updated":(t==="gave"?"Saved: you gave ":"Saved: you got ")+money(amt));
+    };
+    const del=sh.querySelector("#ef-del");
+    if(del) del.onclick=()=>{ sh.querySelector("#ef-confirm").innerHTML=`<div class="confirm">Delete this ${money(e.amount)} entry? This can't be undone.<div class="actions"><button type="button" class="btn" id="dc-no">Keep it</button><button type="button" class="btn danger solid" id="dc-yes">Delete</button></div></div>`;
+      sh.querySelector("#dc-no").onclick=()=>sh.querySelector("#ef-confirm").innerHTML="";
+      sh.querySelector("#dc-yes").onclick=()=>{ delEntry(e.id); closeSheet(); render(); toast("Entry deleted"); }; };
+  });
+}
+
+function openPerson(pid){
+  const p = pid ? S.people[pid] : null;
+  openSheet(`<h2>${p?"Edit person":"Add a person"}</h2>
+    <form id="pf" novalidate>
+      <div class="field"><label for="pf-name">Name</label><input id="pf-name" value="${p?esc(p.name):""}" autocomplete="off"></div>
+      <div class="field"><label for="pf-group">Group</label><select id="pf-group">${GROUPS.map(g=>`<option ${p&&p.group===g?"selected":""}>${g}</option>`).join("")}</select></div>
+      <div class="field"><label for="pf-phone">Phone (optional)</label><input id="pf-phone" type="tel" inputmode="tel" placeholder="98XXXXXXXX" value="${p?esc(p.phone||""):""}"></div>
+      <div class="field"><label for="pf-note">Note (optional)</label><input id="pf-note" placeholder="e.g. cousin in Pokhara" value="${p?esc(p.note||""):""}"></div>
+      <div class="hint" id="pf-err" role="alert"></div>
+      <div class="actions"><button type="button" class="btn" id="pf-cancel">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+      ${p?`<div style="margin-top:12px"><button type="button" class="btn danger block" id="pf-del">Delete person</button><div id="pf-confirm"></div></div>`:""}
+    </form>`, sh=>{
+    setTimeout(()=>sh.querySelector("#pf-name").focus(),50);
+    sh.querySelector("#pf-cancel").onclick=closeSheet;
+    sh.querySelector("#pf").onsubmit=ev=>{ ev.preventDefault();
+      const name=sh.querySelector("#pf-name").value.trim();
+      if(!name){ sh.querySelector("#pf-err").textContent="Type a name."; return; }
+      const rec=p?Object.assign({},p):{id:uid(),createdAt:Date.now()};
+      Object.assign(rec,{name,group:sh.querySelector("#pf-group").value,phone:sh.querySelector("#pf-phone").value.trim(),note:sh.querySelector("#pf-note").value.trim()});
+      putPerson(rec); closeSheet(); ui.view="person"; ui.personId=rec.id; render(); toast(p?"Saved":"Added "+name);
+    };
+    const del=sh.querySelector("#pf-del");
+    if(del) del.onclick=()=>{ const n=entriesOf(p.id).length;
+      sh.querySelector("#pf-confirm").innerHTML=`<div class="confirm">Delete ${esc(p.name)} and ${n} entr${n===1?"y":"ies"}? This can't be undone.<div class="actions"><button type="button" class="btn" id="pc-no">Keep</button><button type="button" class="btn danger solid" id="pc-yes">Delete</button></div></div>`;
+      sh.querySelector("#pc-no").onclick=()=>sh.querySelector("#pf-confirm").innerHTML="";
+      sh.querySelector("#pc-yes").onclick=()=>{ entriesOf(p.id).forEach(e=>delEntry(e.id)); delPerson(p.id); closeSheet(); ui.view="home"; render(); toast("Deleted"); }; };
+  });
+}
+
+function openSettings(){
+  const hasSample=Object.values(S.people).some(p=>p.sample);
+  openSheet(`<h2>Settings</h2>
+    <div class="field"><label for="st-cur">Currency</label><select id="st-cur">${Object.keys(CURRENCIES).map(c=>`<option value="${c}" ${S.settings.currency===c?"selected":""}>${c}${c==="NPR"?" (Nepali rupee)":""}</option>`).join("")}</select></div>
+    <p class="hint">How it counts: <b class="out">− I gave</b> is money going out (they owe you). <b class="in">+ I got</b> is money coming in (you owe them). Each person's balance is the sum.</p>
+    <div class="setgroup"><h3>Backup</h3><div class="stack">
+      <button class="btn block" id="st-json">Save a backup file</button>
+      <button class="btn block" id="st-csv">Save as spreadsheet (CSV)</button>
+      <button class="btn block" id="st-import">Restore from a backup file</button>
+    </div><p class="hint" id="st-msg">${esc(syncText())}</p></div>
+    <div class="setgroup"><h3>Sample data</h3>
+      ${hasSample?`<button class="btn block" id="st-clear">Remove sample data</button>`:`<button class="btn block" id="st-sample">Load sample data</button>`}</div>
+    <div class="actions" style="margin-top:16px"><button class="btn primary" id="st-done">Done</button></div>`, sh=>{
+    sh.querySelector("#st-cur").onchange=ev=>{ S.settings.currency=ev.target.value; putSettings(); render(); };
+    sh.querySelector("#st-done").onclick=closeSheet;
+    sh.querySelector("#st-json").onclick=()=>saveFile("servicepro-hisab-backup-"+today()+".json", JSON.stringify({app:"ServicePro Hisab",version:1,exportedAt:new Date().toISOString(),people:S.people,entries:S.entries,settings:S.settings},null,2));
+    sh.querySelector("#st-csv").onclick=()=>saveFile("servicepro-hisab-"+today()+".csv", toCSV());
+    sh.querySelector("#st-import").onclick=()=>document.getElementById("import-file").click();
+    const s1=sh.querySelector("#st-sample"); if(s1) s1.onclick=()=>{ loadSample(); closeSheet(); };
+    const s2=sh.querySelector("#st-clear"); if(s2) s2.onclick=()=>{ clearSample(); closeSheet(); };
+  });
+}
+
+function toCSV(){
+  const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';
+  const lines=[["Date","Person","Group","Type","Amount","Signed","Note"].map(q).join(",")];
+  Object.values(S.entries).sort(byDate).forEach(e=>{ const p=S.people[e.personId]; if(!p) return;
+    lines.push([e.date,p.name,p.group,e.type==="gave"?"Gave":"Got",e.amount,val(e),e.note||""].map(q).join(",")); });
+  return lines.join("\n");
+}
+async function saveFile(name,data){
+  const msg=document.getElementById("st-msg");
+  const FS=native("Filesystem"), SH=native("Share");
+  if(FS && SH){
+    try{ const w=await FS.writeFile({path:name,data,directory:"CACHE",encoding:"utf8"});
+      await SH.share({title:name,files:[w.uri],dialogTitle:"Save or send backup"});
+      if(msg) msg.textContent="Backup ready: "+name; }
+    catch(e){ if(msg) msg.textContent="Backup not shared."; }
+    return;
+  }
+  try{
+    const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+    if(!dl) throw {code:"unavailable"};
+    await dl.save({filename:name,data});
+    if(msg) msg.textContent="Saved "+name;
+  }catch(err){
+    if(err && err.code==="declined"){ if(msg) msg.textContent="Save cancelled."; return; }
+    try{ await navigator.clipboard.writeText(data); if(msg) msg.textContent="Couldn't save a file here, so the backup was copied. Paste it into a note to keep it."; }
+    catch(e){ if(msg) msg.textContent="Couldn't save or copy the backup on this device."; }
+  }
+}
+document.getElementById("import-file").onchange=ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.people||!d.entries) throw 0;
+      let np=0, ne=0;
+      Object.values(d.people).forEach(p=>{ if(p&&p.id&&p.name){ putPerson(Object.assign({},p)); np++; } });
+      Object.values(d.entries).forEach(e=>{ if(e&&e.id&&e.personId&&+e.amount>0&&(e.type==="gave"||e.type==="got")){ putEntry(Object.assign({},e)); ne++; } });
+      closeSheet(); render(); toast("Restored "+np+" people and "+ne+" entries");
+    }catch(e){ toast("That file isn't a ServicePro Hisab backup."); } ev.target.value=""; };
+  r.readAsText(f);
+};
+
+function copyStatement(pid){
+  const p=S.people[pid]; let run=0;
+  const lines=["Hisab with "+p.name+" (ServicePro Hisab)",""];
+  entriesOf(pid).forEach(e=>{ run+=val(e); lines.push(fmtDate(e.date)+"  "+(e.type==="gave"?"Gave ":"Got  ")+money(e.amount)+(e.note?"  ("+e.note+")":"")+"   Bal "+signed(run)); });
+  lines.push("", run<0? p.name+" owes "+money(run) : run>0? "I owe "+p.name+" "+money(run) : "All settled");
+  const text=lines.join("\n");
+  const SH=native("Share");
+  if(SH){ SH.share({title:"Hisab with "+p.name,text,dialogTitle:"Send statement"}).catch(()=>{}); return; }
+  const ok=()=>toast("Statement copied. Paste it in Viber or WhatsApp.");
+  try{ navigator.clipboard.writeText(text).then(ok,()=>fallbackCopy(text)); }catch(e){ fallbackCopy(text); }
+}
+function fallbackCopy(text){
+  openSheet(`<h2>Statement</h2><p class="hint">Copying isn't allowed here. Press and hold the text to select and copy it.</p><div class="field"><textarea id="stmt" rows="10" readonly>${esc(text)}</textarea></div><div class="actions"><button class="btn primary" id="stmt-done">Done</button></div>`, sh=>{
+    const ta=sh.querySelector("#stmt"); ta.focus(); ta.select(); sh.querySelector("#stmt-done").onclick=closeSheet; });
+}
+
+/* ---------- sample data (clearly marked) ---------- */
+function loadSample(){
+  const d=n=>{ const x=new Date(); x.setDate(x.getDate()-n); return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0"); };
+  const mk=(name,group,phone)=>{ const p={id:uid(),name,group,phone,note:"",sample:true,createdAt:Date.now()}; putPerson(p); return p.id; };
+  const en=(pid,type,amount,days,note)=>putEntry({id:uid(),personId:pid,type,amount,date:d(days),note,sample:true,createdAt:Date.now()+days});
+  const a=mk("Ramesh","Friend","98XXXXXXXX"), b=mk("Sita Didi","Relative",""), c=mk("Shop neighbour","Other","");
+  en(a,"gave",5000,21,"Cash for bike repair"); en(a,"got",2000,9,"Part payment, eSewa"); en(a,"gave",1500,2,"Dinner bill");
+  en(b,"got",25000,40,"Borrowed for Dashain shopping"); en(b,"gave",10000,12,"Returned part");
+  en(c,"gave",800,5,"Lent for gas cylinder"); en(c,"got",800,1,"Returned");
+  render(); toast("Sample data loaded");
+}
+function clearSample(){
+  Object.values(S.entries).forEach(e=>{ if(e.sample || (S.people[e.personId]&&S.people[e.personId].sample)) delEntry(e.id); });
+  Object.values(S.people).forEach(p=>{ if(p.sample) delPerson(p.id); });
+  ui.view="home"; render(); toast("Sample data removed");
+}
+
+loadLocal(); render(); loadNative().then(ok=>{ if(ok) render(); }); connect();
+const SB=native("StatusBar"); if(SB){ SB.setOverlaysWebView({overlay:true}).catch(()=>{}); SB.setStyle({style:"DARK"}).catch(()=>{}); }
+if(!native("Preferences") && "serviceWorker" in navigator && location.protocol==="https:"){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+})();
+</script>
+
+</body>
+</html>

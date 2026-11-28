@@ -1,0 +1,8 @@
+{
+  "appId": "com.servicepro.hisab",
+  "appName": "ServicePro Hisab",
+  "webDir": "www",
+  "backgroundColor": "#1d2f6f",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}
